@@ -1,8 +1,7 @@
 find_package(GTest REQUIRED)
 include(GoogleTest)
 
-add_executable(test_angle test_angle.cpp)
-target_compile_options(test_angle PRIVATE -Wall -Wextra -Werror)
-target_link_libraries(test_angle PRIVATE ekf_loc GTest::gtest_main)
-
-gtest_discover_tests(test_angle)
+add_executable(unit_tests test_angle.cpp test_map_loader.cpp)
+target_compile_options(unit_tests PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(unit_tests PRIVATE ekf_loc GTest::gtest_main)
+gtest_discover_tests(unit_tests)
