@@ -8,6 +8,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_library(ekf_loc 
     src/angle.cpp
     src/map_loader.cpp
+    src/motion_model.cpp
 )
 target_compile_features(ekf_loc PUBLIC cxx_std_20)
 target_compile_options(ekf_loc PRIVATE -Wall -Wextra -Werror)
