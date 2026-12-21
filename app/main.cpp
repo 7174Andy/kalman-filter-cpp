@@ -8,6 +8,7 @@
 #include "ekf_loc/map_loader.hpp"
 #include "ekf_loc/motion_model.hpp"
 #include "ekf_loc/config.hpp"
+#include "ekf_loc/simulator.hpp"
 
 int main() {
     try {
@@ -28,20 +29,23 @@ int main() {
             return 1;
         }
 
-        csvFile << "t,true_x,true_y,true_theta\n";
+        csvFile << "t,true_x,true_y,true_theta,dr_x,dr_y,dr_theta\n";
         
         // run the loop
         csvFile << std::fixed << std::setprecision(6);
-        csvFile << "0," << config.start.x << ',' << config.start.y << ',' << config.start.theta << '\n';
-
-        ekf_loc::Pose pose = config.start;
-        const ekf_loc::Control control = ekf_loc::Control{config.v, config.omega};
+        
+        ekf_loc::Pose dr_pose = config.start;
+        ekf_loc::Simulator sim{config};
+        const ekf_loc::Control control{config.v, config.omega};
         double time = 0.0;
-
+        
+        csvFile << "0," << config.start.x << ',' << config.start.y << ',' << config.start.theta << ',' << dr_pose.x << ',' << dr_pose.y << ',' << dr_pose.theta << '\n';
         for (int i = 0; i < config.num_steps; i++) {
-            pose = ekf_loc::move(pose, control, config.dt);
+            sim.step(control);
+            ekf_loc::Control noisy = sim.noisy_control(control);
+            dr_pose = ekf_loc::move(dr_pose, noisy, config.dt);
             time += config.dt;
-            csvFile << time << ',' << pose.x << ',' << pose.y << ',' << pose.theta << '\n';
+            csvFile << time << ',' << sim.true_pose().x << ',' << sim.true_pose().y << ',' << sim.true_pose().theta << ',' << dr_pose.x << ',' << dr_pose.y << ',' << dr_pose.theta << '\n';
         }
 
         csvFile.close();
