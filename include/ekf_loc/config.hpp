@@ -20,6 +20,9 @@ namespace ekf_loc
         unsigned int seed{42};
         std::string map_path{"data/landmarks.csv"};
         std::string output_path{"results/run.csv"};
+        double initial_sigma_x{0.01};
+        double initial_sigma_y{0.01};
+        double initial_sigma_theta{0.01};
     };
     
 } // namespace ekf_loc

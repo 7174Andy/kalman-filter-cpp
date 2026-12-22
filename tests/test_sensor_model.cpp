@@ -6,15 +6,6 @@
 
 #include "ekf_loc/sensor_model.hpp"
 
-// Assumed interface (include/ekf_loc/sensor_model.hpp, namespace ekf_loc):
-//
-//   Measurement measure(const Pose& p, const Landmark& l);
-//   std::vector<Landmark> visible(const Pose& p, const std::vector<Landmark>& map,
-//                                 double max_range);
-//
-// Measurement has fields landmark_id, range (m) and bearing (rad, in [-pi, pi)).
-// visible() keeps landmarks with range <= max_range, in map order.
-
 namespace {
 
 constexpr double kPi = std::numbers::pi;

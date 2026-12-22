@@ -87,7 +87,6 @@ namespace ekf_loc
 
         file.close();
 
-        std::cout << "Processed " << count << " lines.\n";
         return result;
     }
 } // ekf_loc 
