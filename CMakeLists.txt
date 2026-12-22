@@ -10,6 +10,7 @@ add_library(ekf_loc
     src/map_loader.cpp
     src/motion_model.cpp
     src/simulator.cpp
+    src/sensor_model.cpp
 )
 target_compile_features(ekf_loc PUBLIC cxx_std_20)
 target_compile_options(ekf_loc PRIVATE -Wall -Wextra -Werror)
