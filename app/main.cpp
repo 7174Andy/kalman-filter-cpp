@@ -29,7 +29,7 @@ int main() {
             return 1;
         }
 
-        csvFile << "t,true_x,true_y,true_theta,dr_x,dr_y,dr_theta\n";
+        csvFile << "t,true_x,true_y,true_theta,dr_x,dr_y,dr_theta,n_measurements\n";
         
         // run the loop
         csvFile << std::fixed << std::setprecision(6);
@@ -38,16 +38,18 @@ int main() {
         ekf_loc::Simulator sim{config};
         const ekf_loc::Control control{config.v, config.omega};
         double time = 0.0;
-        
-        csvFile << "0," << config.start.x << ',' << config.start.y << ',' << config.start.theta << ',' << dr_pose.x << ',' << dr_pose.y << ',' << dr_pose.theta << '\n';
+        const auto measurements = sim.observe(landmarks);
+
+        csvFile << "0," << config.start.x << ',' << config.start.y << ',' << config.start.theta << ',' << dr_pose.x << ',' << dr_pose.y << ',' << dr_pose.theta << ',' << measurements.size() << '\n';
+
         for (int i = 0; i < config.num_steps; i++) {
             sim.step(control);
+            const auto measurements = sim.observe(landmarks);
             ekf_loc::Control noisy = sim.noisy_control(control);
             dr_pose = ekf_loc::move(dr_pose, noisy, config.dt);
             time += config.dt;
-            csvFile << time << ',' << sim.true_pose().x << ',' << sim.true_pose().y << ',' << sim.true_pose().theta << ',' << dr_pose.x << ',' << dr_pose.y << ',' << dr_pose.theta << '\n';
+            csvFile << time << ',' << sim.true_pose().x << ',' << sim.true_pose().y << ',' << sim.true_pose().theta << ',' << dr_pose.x << ',' << dr_pose.y << ',' << dr_pose.theta << ',' << measurements.size() << '\n';
         }
-
         csvFile.close();
     }
     catch (const std::exception& e) {
