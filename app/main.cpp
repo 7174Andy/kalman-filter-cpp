@@ -1,14 +1,43 @@
 #include <iostream>
+#include <ostream>
+#include <cstddef>
 #include <vector>
 #include <filesystem>
 #include <fstream>
-#include <system_error>
 #include <iomanip>
-
 #include "ekf_loc/map_loader.hpp"
 #include "ekf_loc/motion_model.hpp"
 #include "ekf_loc/config.hpp"
 #include "ekf_loc/simulator.hpp"
+#include "ekf_loc/ekf.hpp"
+
+
+std::ostream& operator<<(std::ostream& out, const ekf_loc::Pose& p) {
+    return out << p.x << ',' << p.y << ',' << p.theta;
+}
+
+
+void write_covariance(std::ostream& out, const Eigen::Matrix3d& s) {
+    out << s(0,0) << ',' << s(0,1) << ',' << s(0,2) << ','
+        << s(1,1) << ',' << s(1,2) << ',' << s(2,2);
+}
+
+
+void write_row(std::ostream& out, double t, const ekf_loc::Pose& truth,
+               const ekf_loc::Pose& dr, const ekf_loc::Ekf& ekf, std::size_t n_measurements) {
+    out << t << ',' << truth << ',' << dr << ',' << ekf.pose() << ',';
+    write_covariance(out, ekf.covariance());
+    out << ',' << n_measurements << '\n';
+}
+
+const ekf_loc::Landmark& find_landmark(const std::vector<ekf_loc::Landmark>& map, int id) {
+    for (const auto& landmark : map) {
+        if (landmark.id == id) {
+            return landmark;
+        }
+    }
+    throw std::runtime_error("unknown landmark id " + std::to_string(id));
+}
 
 int main() {
     try {
@@ -29,28 +58,32 @@ int main() {
             return 1;
         }
 
-        csvFile << "t,true_x,true_y,true_theta,dr_x,dr_y,dr_theta,n_measurements\n";
+        csvFile << "t,true_x,true_y,true_theta,dr_x,dr_y,dr_theta,ekf_x,ekf_y,ekf_theta,P_xx,P_xy,P_xtheta,P_yy,P_ytheta,P_thetatheta,n_measurements\n";
         
         // run the loop
-        csvFile << std::fixed << std::setprecision(6);
+        csvFile << std::fixed << std::setprecision(10);
         
         ekf_loc::Pose dr_pose = config.start;
         ekf_loc::Simulator sim{config};
+        ekf_loc::Ekf ekf{config};
         const ekf_loc::Control control{config.v, config.omega};
         double time = 0.0;
-        const auto measurements = sim.observe(landmarks);
+        const auto initial_measurements = sim.observe(landmarks);
 
-        csvFile << "0," << config.start.x << ',' << config.start.y << ',' << config.start.theta << ',' << dr_pose.x << ',' << dr_pose.y << ',' << dr_pose.theta << ',' << measurements.size() << '\n';
+        write_row(csvFile, 0.0, sim.true_pose(), dr_pose, ekf, initial_measurements.size());
 
         for (int i = 0; i < config.num_steps; i++) {
             sim.step(control);
             const auto measurements = sim.observe(landmarks);
             ekf_loc::Control noisy = sim.noisy_control(control);
             dr_pose = ekf_loc::move(dr_pose, noisy, config.dt);
+            ekf.predict(noisy, config.dt);
+            for (const auto& z : measurements) {
+                ekf.update(z, find_landmark(landmarks, z.landmark_id));
+            }
             time += config.dt;
-            csvFile << time << ',' << sim.true_pose().x << ',' << sim.true_pose().y << ',' << sim.true_pose().theta << ',' << dr_pose.x << ',' << dr_pose.y << ',' << dr_pose.theta << ',' << measurements.size() << '\n';
+            write_row(csvFile, time, sim.true_pose(), dr_pose, ekf, measurements.size());
         }
-        csvFile.close();
     }
     catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << '\n';

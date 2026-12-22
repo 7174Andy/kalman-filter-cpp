@@ -11,9 +11,11 @@ namespace ekf_loc
             void predict(const ekf_loc::Control& u, double dt);
             ekf_loc::Pose pose() const;
             const Eigen::Matrix3d& covariance() const;
+            void update(const ekf_loc::Measurement& z, const ekf_loc::Landmark& l);
         private:
             Eigen::Vector3d mu_;    // mean estimate: (x, y, theta)
             Eigen::Matrix3d sigma_; // covariance
             Eigen::Matrix2d m_;    // control noise covariance
+            Eigen::Matrix2d q_;
     };
 } // namespace ekf_loc
