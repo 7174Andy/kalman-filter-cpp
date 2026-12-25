@@ -1,6 +1,6 @@
 # kalman-filter-cpp
 
-A C++ library (`ekf_loc`) for landmark-based EKF localization, with a small demo app and unit tests. Work in progress: angle wrapping and landmark map loading are in place so far.
+A C++ library (`ekf_loc`) for landmark-based EKF localization, with a small demo app.
 
 ## Requirements
 
